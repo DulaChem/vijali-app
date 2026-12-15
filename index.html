@@ -1281,10 +1281,12 @@
 
   <div id="toast"></div>
 
-  <!-- ================= FIREBASE FIRESTORE CLOUD SYNC ================= -->
+  <!-- ================= FIREBASE FIRESTORE CLOUD SYNC (SCALABLE PER-DOCUMENT ARCHITECTURE) ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, getDocs, collection, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const USE_FIREBASE = true;
     const firebaseConfig = {
@@ -1299,32 +1301,204 @@
     if (USE_FIREBASE) {
       const app = initializeApp(firebaseConfig);
       const db = getFirestore(app);
-      const stateRef = doc(db, "vijali_app", "main_state");
+      const legacyStateRef = doc(db, "vijali_app", "main_state");
+      const metaRef = doc(db, "vijali_app", "students_meta");
+      const questionsCol = collection(db, "vijali_questions");
+      const imagesCol = collection(db, "vijali_images");
 
-      window.syncToCloud = async (stateObj) => {
+      const imageCache = new Map();
+      let cloudStudents = null;
+      let cloudQuestionsMap = new Map();
+      let migrationDone = false;
+
+      async function saveImageSeparate(imgKey, dataUrl) {
+        if (!dataUrl || !dataUrl.startsWith("data:")) return;
+        imageCache.set(imgKey, dataUrl);
+        await setDoc(doc(imagesCol, imgKey), { dataUrl, updatedAt: Date.now() });
+      }
+
+      async function hydrateQuestionImages(qObj) {
+        let changed = false;
+        if (qObj.questionImageRef && !qObj.questionImage) {
+          if (imageCache.has(qObj.questionImageRef)) {
+            qObj.questionImage = imageCache.get(qObj.questionImageRef);
+            changed = true;
+          } else {
+            try {
+              const imgSnap = await getDoc(doc(imagesCol, qObj.questionImageRef));
+              if (imgSnap.exists() && imgSnap.data().dataUrl) {
+                imageCache.set(qObj.questionImageRef, imgSnap.data().dataUrl);
+                qObj.questionImage = imgSnap.data().dataUrl;
+                changed = true;
+              }
+            } catch (e) {}
+          }
+        }
+        if (qObj.answerImageRef && !qObj.answerImage) {
+          if (imageCache.has(qObj.answerImageRef)) {
+            qObj.answerImage = imageCache.get(qObj.answerImageRef);
+            changed = true;
+          } else {
+            try {
+              const imgSnap = await getDoc(doc(imagesCol, qObj.answerImageRef));
+              if (imgSnap.exists() && imgSnap.data().dataUrl) {
+                imageCache.set(qObj.answerImageRef, imgSnap.data().dataUrl);
+                qObj.answerImage = imgSnap.data().dataUrl;
+                changed = true;
+              }
+            } catch (e) {}
+          }
+        }
+        return changed;
+      }
+
+      function pushMergedStateToApp() {
+        if (!cloudStudents && cloudQuestionsMap.size === 0) return;
+        const merged = {
+          students: cloudStudents || (window.getAppState ? window.getAppState().students : []),
+          questions: Array.from(cloudQuestionsMap.values())
+        };
+        if (typeof window.applyRemoteState === "function") {
+          window.applyRemoteState(merged);
+        }
+      }
+
+      // Save only students list (lightweight, < 50 KB)
+      window.syncStudentsToCloud = async (studentsList) => {
         try {
-          await setDoc(stateRef, stateObj);
+          cloudStudents = studentsList;
+          await setDoc(metaRef, { students: studentsList, updatedAt: Date.now() });
         } catch (err) {
-          console.error("Firestore sync error:", err);
+          console.error("Students sync error:", err);
+          if (typeof window.showToast === "function") {
+            window.showToast("⚠️ Cloud වෙත ශිෂ්‍ය දත්ත Save වීමේ දෝෂයකි!");
+          }
         }
       };
 
-      (async () => {
+      // Save each question as its own individual Firestore document (never hits 1 MB limit!)
+      window.syncSingleQuestionToCloud = async (qObj) => {
         try {
-          const snap = await getDoc(stateRef);
-          if (snap.exists() && typeof window.applyRemoteState === "function") {
-            window.applyRemoteState(snap.data());
+          const cleanQ = { ...qObj };
+
+          if (cleanQ.questionImage && cleanQ.questionImage.startsWith("data:")) {
+            const qImgKey = `${cleanQ.id}_q`;
+            await saveImageSeparate(qImgKey, cleanQ.questionImage);
+            cleanQ.questionImageRef = qImgKey;
+            delete cleanQ.questionImage;
+          } else if (!cleanQ.questionImage) {
+            delete cleanQ.questionImage;
+          }
+
+          if (cleanQ.answerImage && cleanQ.answerImage.startsWith("data:")) {
+            const aImgKey = `${cleanQ.id}_a`;
+            await saveImageSeparate(aImgKey, cleanQ.answerImage);
+            cleanQ.answerImageRef = aImgKey;
+            delete cleanQ.answerImage;
+          } else if (!cleanQ.answerImage) {
+            delete cleanQ.answerImage;
+          }
+
+          // Keep hydrated copy in local map immediately so snapshot never reverts it
+          const hydratedCopy = {
+            ...cleanQ,
+            questionImage: qObj.questionImage || (cleanQ.questionImageRef ? imageCache.get(cleanQ.questionImageRef) || null : null),
+            answerImage: qObj.answerImage || (cleanQ.answerImageRef ? imageCache.get(cleanQ.answerImageRef) || null : null)
+          };
+          cloudQuestionsMap.set(cleanQ.id, hydratedCopy);
+
+          await setDoc(doc(questionsCol, cleanQ.id), cleanQ, { merge: true });
+        } catch (err) {
+          console.error("Question sync error:", err);
+          if (typeof window.showToast === "function") {
+            window.showToast("⚠️ Cloud වෙත ප්‍රශ්නය/පිළිතුර Save නොවීය! Internet පරීක්ෂා කරන්න.");
+          }
+        }
+      };
+
+      // Backward-compatible fallback if syncToCloud is called
+      window.syncToCloud = async (stateObj) => {
+        if (stateObj && Array.isArray(stateObj.students)) {
+          await window.syncStudentsToCloud(stateObj.students);
+        }
+        if (stateObj && Array.isArray(stateObj.questions)) {
+          for (const q of stateObj.questions) {
+            await window.syncSingleQuestionToCloud(q);
+          }
+        }
+      };
+
+      // One-time safe migration from legacy main_state (if exists) so zero old data is lost
+      async function migrateLegacyIfNeeded() {
+        if (migrationDone) return;
+        migrationDone = true;
+        try {
+          const metaSnap = await getDoc(metaRef);
+          const legacySnap = await getDoc(legacyStateRef);
+
+          if (!metaSnap.exists() && legacySnap.exists()) {
+            const legacyData = legacySnap.data();
+            if (Array.isArray(legacyData.students)) {
+              await window.syncStudentsToCloud(legacyData.students);
+            }
+            if (Array.isArray(legacyData.questions)) {
+              for (const q of legacyData.questions) {
+                await window.syncSingleQuestionToCloud(q);
+              }
+            }
           }
         } catch (err) {
-          console.error("Firestore initial fetch error:", err);
+          console.error("Migration check error:", err);
         }
-      })();
+      }
 
-      onSnapshot(stateRef, (snap) => {
-        if (snap.exists() && typeof window.applyRemoteState === "function") {
-          window.applyRemoteState(snap.data());
-        }
-      });
+      (async () => {
+        await migrateLegacyIfNeeded();
+
+        onSnapshot(metaRef, (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().students)) {
+            cloudStudents = snap.data().students;
+            pushMergedStateToApp();
+          }
+        }, (err) => {
+          console.error("Students listener error:", err);
+        });
+
+        onSnapshot(questionsCol, async (querySnap) => {
+          let needsImageHydration = false;
+          querySnap.forEach((docSnap) => {
+            const qData = docSnap.data();
+            if (!qData || !qData.id) return;
+
+            const existing = cloudQuestionsMap.get(qData.id);
+            const mergedQ = {
+              ...qData,
+              questionImage: qData.questionImage || (qData.questionImageRef ? imageCache.get(qData.questionImageRef) : null) || (existing ? existing.questionImage : null),
+              answerImage: qData.answerImage || (qData.answerImageRef ? imageCache.get(qData.answerImageRef) : null) || (existing ? existing.answerImage : null)
+            };
+
+            if ((mergedQ.questionImageRef && !mergedQ.questionImage) || (mergedQ.answerImageRef && !mergedQ.answerImage)) {
+              needsImageHydration = true;
+            }
+            cloudQuestionsMap.set(qData.id, mergedQ);
+          });
+
+          pushMergedStateToApp();
+
+          if (needsImageHydration) {
+            let hydratedAny = false;
+            for (const qItem of cloudQuestionsMap.values()) {
+              const didHydrate = await hydrateQuestionImages(qItem);
+              if (didHydrate) hydratedAny = true;
+            }
+            if (hydratedAny) {
+              pushMergedStateToApp();
+            }
+          }
+        }, (err) => {
+          console.error("Questions listener error:", err);
+        });
+      })();
     }
   </script>
 
@@ -1592,12 +1766,43 @@
     let studentCompressedImage = null;
     let adminCompressedImage = null;
 
-    function saveState() {
+    window.getAppState = () => appState;
+
+    function saveLocalCacheOnly() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
-        showToast('⚠️ Storage ඉඩ සීමිතයි — කුඩා image භාවිත කරන්න.');
+        try {
+          // Strip heavy images only in localStorage fallback if browser quota is full
+          const lightState = {
+            students: appState.students,
+            questions: appState.questions.map(q => ({
+              ...q,
+              questionImage: null,
+              answerImage: null
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightState));
+        } catch (e2) {}
       }
+    }
+
+    function saveStudentsState() {
+      saveLocalCacheOnly();
+      if (typeof window.syncStudentsToCloud === 'function') {
+        window.syncStudentsToCloud(appState.students);
+      }
+    }
+
+    function saveQuestionState(qObj) {
+      saveLocalCacheOnly();
+      if (typeof window.syncSingleQuestionToCloud === 'function') {
+        window.syncSingleQuestionToCloud(qObj);
+      }
+    }
+
+    function saveState() {
+      saveLocalCacheOnly();
       if (typeof window.syncToCloud === 'function') {
         window.syncToCloud(appState);
       }
@@ -1609,9 +1814,7 @@
           students: remoteData.students,
           questions: Array.isArray(remoteData.questions) ? remoteData.questions : []
         };
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        } catch (e) {}
+        saveLocalCacheOnly();
         refreshActiveView();
       }
     };
@@ -2140,7 +2343,8 @@
       };
 
       appState.questions.push(newQ);
-      saveState();
+      saveStudentsState();
+      saveQuestionState(newQ);
 
       document.getElementById('question-input').value = '';
       clearStudentImage();
@@ -2411,7 +2615,7 @@
       q.answerImageMeta = adminCompressedImage ? `${adminCompressedImage.newKB} KB` : null;
       q.status = 'answered';
       q.answeredAt = Date.now();
-      saveState();
+      saveQuestionState(q);
 
       playUiSound('success');
       closeModal('answer-modal');
@@ -2479,7 +2683,7 @@
       };
 
       appState.students.push(newStudent);
-      saveState();
+      saveStudentsState();
 
       const waMsg =
         `🌿 *විජාලී (DulaChem)* පෞද්ගලික පිවිසුම් විස්තර\n\n` +
@@ -2569,7 +2773,7 @@
       const s = appState.students.find(item => item.username === username);
       if (!s) return;
       s.locked = !s.locked;
-      saveState();
+      saveStudentsState();
       playUiSound(s.locked ? 'error' : 'success');
       renderStudentDirectory();
       showToast(s.locked ? `🔒 ${s.username} ගිණුම අවහිර කෙරිණි!` : `🔓 ${s.username} ගිණුම නැවත සක්‍රීය කෙරිණි!`);
@@ -2608,7 +2812,7 @@
       s.startDate = now;
       s.endDate = now + pkg.days * 86400000;
 
-      saveState();
+      saveStudentsState();
       playUiSound('success');
       closeModal('renew-modal');
       renderStudentDirectory();
