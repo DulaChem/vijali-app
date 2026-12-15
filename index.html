@@ -1236,8 +1236,8 @@
             </div>
           </div>
 
-          <button type="button" class="btn-primary" onclick="generateSolutionShareLink()">
-            🔗 ශිෂ්‍යයාට යවන විසඳුම් Link එක සාදන්න
+          <button type="button" class="btn-whatsapp" onclick="generateSolutionShareLink()">
+            📲 විසඳුම් Link එක සාදා WhatsApp වෙත යවන්න
           </button>
 
           <div id="sol-link-result" class="generated-link-box hidden">
@@ -1246,7 +1246,7 @@
             <div style="font-size:0.75rem; color:var(--text-sub); margin-bottom:10px;" id="sol-link-stats"></div>
             <div class="grid-2">
               <button type="button" class="btn-secondary" onclick="copyGeneratedSolMessage()">📋 Message + Link Copy කරන්න</button>
-              <button type="button" class="btn-whatsapp" onclick="shareGeneratedSolToWhatsApp()">📲 WhatsApp වෙත යවන්න</button>
+              <button type="button" class="btn-whatsapp" onclick="shareGeneratedSolToWhatsApp()">📲 නැවත WhatsApp විවෘත කරන්න</button>
             </div>
           </div>
         </div>
@@ -1772,7 +1772,10 @@
 
       switchInstructorTab('answer');
       document.getElementById('sol-target-user').value = r.u || '';
-      document.getElementById('sol-target-name').value = r.n || '';
+      autoFillStudentNameForSol();
+      if (r.n) {
+        document.getElementById('sol-target-name').value = r.n;
+      }
       document.getElementById('sol-q-summary').value = r.q || '';
 
       const ctxBox = document.getElementById('reply-context-box');
@@ -2213,7 +2216,6 @@
       appState.questions.unshift(newQ);
       saveState();
 
-      // Keep reply payload compact so WhatsApp link never breaks even on longer Sinhala questions
       const replyPayload = {
         u: student.username,
         n: student.name,
@@ -2470,13 +2472,16 @@
       if (fullUrl.length > 7500) {
         statEl.innerHTML = `<span style="color:#fbbf24;">⚠️ Link දිග: ${fullUrl.length} chars — ඉතා දිග HTML වලදී WhatsApp link කැඩීමට ඉඩ ඇත; පරීක්ෂා කර බලන්න.</span>`;
       } else {
-        statEl.textContent = `✅ Link සූදානම් (Compressed size: ${fullUrl.length} chars) — Cloud database අවශ්‍ය නැත.`;
+        statEl.textContent = `✅ Link සූදානම් (Compressed size: ${fullUrl.length} chars) — WhatsApp විවෘත වේ.`;
       }
 
       document.getElementById('sol-link-result').classList.remove('hidden');
       copyTextToClipboard(lastGeneratedSolMessage);
       playUiSound('success');
-      showToast('✅ විසඳුම් Link එක සාදා Copy කෙරිණි!');
+      showToast('📲 WhatsApp විවෘත වේ — ශිෂ්‍යයාව තෝරා යවන්න!');
+
+      // Immediately open WhatsApp share just like student registration flow
+      window.open(`https://wa.me/?text=${encodeURIComponent(lastGeneratedSolMessage)}`, '_blank');
     }
 
     function copyGeneratedSolMessage() {
