@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="si">
 <head>
@@ -792,14 +791,12 @@
       font-weight: 700;
       color: #6ee7b7;
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
     }
 
     .solution-scroll-body {
-      max-height: 440px;
+      max-height: 400px;
       overflow-y: auto;
       padding: 14px 16px;
       font-size: 0.92rem;
@@ -863,30 +860,10 @@
       margin-bottom: 4px;
     }
 
-    .incoming-q-context .meta-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 6px 0 8px;
-    }
-
-    .incoming-q-context .meta-badge {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #6ee7b7;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
     .incoming-q-context p {
       font-size: 0.94rem;
       color: #f8fafc;
       white-space: pre-wrap;
-      background: rgba(15, 23, 42, 0.65);
-      padding: 10px 12px;
-      border-radius: 8px;
     }
 
     .generated-link-box {
@@ -1056,14 +1033,8 @@
       gap: 10px;
     }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
-    }
-
-    @media (max-width: 640px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    @media (max-width: 540px) {
+      .grid-2 { grid-template-columns: 1fr; }
       .tap-brand-app { font-size: 2.1rem; }
     }
   </style>
@@ -1202,7 +1173,7 @@
 
       <!-- Tab 2: Student Local Offline Solutions Library -->
       <div id="st-panel-solutions" class="hidden">
-        <div class="section-title">ඔබ ඇසූ ප්‍රශ්න සහ WhatsApp Link හරහා ලැබුණු විසඳුම් (Device එකේ ස්වයංක්‍රීයව Save වේ):</div>
+        <div class="section-title">ඔබ ඇසූ ප්‍රශ්න සහ WhatsApp Link හරහා ලැබුණු විසඳුම්:</div>
         <div id="student-solutions-list"></div>
       </div>
     </section>
@@ -1225,35 +1196,24 @@
 
           <div id="reply-context-box" class="incoming-q-context hidden">
             <strong id="reply-context-meta">📩 WhatsApp වෙතින් ලැබුණු ප්‍රශ්නය:</strong>
-            <div class="meta-badges" id="reply-context-badges"></div>
             <p id="reply-context-question"></p>
-          </div>
-
-          <div class="grid-3">
-            <div class="form-group">
-              <label>ශිෂ්‍යයාගේ Username (උදා: VJL-001)</label>
-              <input type="text" id="sol-target-user" list="instructor-students-datalist" placeholder="VJL-001" oninput="autoFillStudentDetailsForSol()" />
-              <datalist id="instructor-students-datalist"></datalist>
-            </div>
-            <div class="form-group">
-              <label>ශිෂ්‍යයාගේ නම (Auto-fill)</label>
-              <input type="text" id="sol-target-name" placeholder="ශිෂ්‍යයාගේ නම" />
-            </div>
-            <div class="form-group">
-              <label>ශිෂ්‍යයාගේ WhatsApp (Optional)</label>
-              <input type="tel" id="sol-target-wa" placeholder="94704040776" />
-            </div>
           </div>
 
           <div class="grid-2">
             <div class="form-group">
-              <label>පැකේජය සහ ඉතිරි සීමාව (Auto-fill):</label>
-              <input type="text" id="sol-pkg-status" readonly style="color:#6ee7b7; font-weight:700;" placeholder="Category 1 • ඉතිරි ප්‍රශ්න / දින" />
+              <label>ශිෂ්‍යයාගේ Username (උදා: VJL-001)</label>
+              <input type="text" id="sol-target-user" list="instructor-students-datalist" placeholder="VJL-001" oninput="autoFillStudentNameForSol()" />
+              <datalist id="instructor-students-datalist"></datalist>
             </div>
             <div class="form-group">
-              <label>ප්‍රශ්නයේ මාතෘකාව / සම්පූර්ණ ප්‍රශ්නය (Auto-fill):</label>
-              <input type="text" id="sol-q-summary" placeholder="ශිෂ්‍යයා ඇසූ ප්‍රශ්නය" />
+              <label>ශිෂ්‍යයාගේ නම (Optional)</label>
+              <input type="text" id="sol-target-name" placeholder="උදා: කමල් පෙරේරා" />
             </div>
+          </div>
+
+          <div class="form-group">
+            <label>ප්‍රශ්නයේ කෙටි සටහන / මාතෘකාව:</label>
+            <input type="text" id="sol-q-summary" placeholder="උදා: මානෙල් මල් විජලනය කරන්නේ කොහොමද ?" />
           </div>
 
           <div class="form-group" id="answer-editor-group">
@@ -1308,14 +1268,10 @@
         <div class="composer-card" style="margin-bottom:18px;">
           <div class="section-title">➕ නව ශිෂ්‍යයෙක් ඇතුළත් කර Activation Link සාදන්න</div>
           <form onsubmit="handleAddStudent(event)">
-            <div class="grid-3">
+            <div class="grid-2">
               <div class="form-group">
                 <label>ශිෂ්‍යයාගේ නම (Student Name)</label>
                 <input type="text" id="new-st-name" placeholder="උදා: කමල් පෙරේරා" required />
-              </div>
-              <div class="form-group">
-                <label>ශිෂ්‍යයාගේ WhatsApp අංකය (Optional)</label>
-                <input type="tel" id="new-st-wa" placeholder="94704040776" />
               </div>
               <div class="form-group">
                 <label>පැකේජය (Category 1–4)</label>
@@ -1396,7 +1352,6 @@
        0. CONFIGURATION
        ===================================================================== */
     const DEFAULT_INSTRUCTOR_WA = '94704040776';
-    const DEMO_STUDENT_WA = '94704040776';
 
     /* =====================================================================
        1. SOUND ENGINE (Web Audio API — Door Knock + UI Sounds)
@@ -1582,8 +1537,8 @@
     /* =====================================================================
        3. LOCAL CLIENT-SIDE STORAGE + URL PAYLOAD CODEC (ZERO CLOUD NEEDED)
        ===================================================================== */
-    const STORAGE_KEY = 'vijali_wa_pwa_state_v2';
-    const DEVICE_USERS_KEY = 'vijali_device_usernames_v2';
+    const STORAGE_KEY = 'vijali_wa_pwa_state_v1';
+    const DEVICE_USERS_KEY = 'vijali_device_usernames_v1';
     const INSTRUCTOR_CREDS = { username: 'admin', password: 'dulachem2026' };
 
     function getDefaultState() {
@@ -1595,7 +1550,6 @@
             username: 'VJL-001',
             password: 'VJL@1024',
             name: 'සාම්පල් ශිෂ්‍යයා (Demo)',
-            waPhone: DEMO_STUDENT_WA,
             packageId: 1,
             totalAttempts: 10,
             remainingAttempts: 10,
@@ -1621,8 +1575,6 @@
         const parsed = JSON.parse(raw);
         if (!parsed.instructorWa) parsed.instructorWa = DEFAULT_INSTRUCTOR_WA;
         if (!Array.isArray(parsed.students)) parsed.students = getDefaultState().students;
-        const demo = parsed.students.find(s => s.username === 'VJL-001');
-        if (demo && !demo.waPhone) demo.waPhone = DEMO_STUDENT_WA;
         if (!Array.isArray(parsed.questions)) parsed.questions = [];
         if (!Array.isArray(parsed.appliedTokens)) parsed.appliedTokens = [];
         return parsed;
@@ -1709,92 +1661,9 @@
     let activeRenewUsername = null;
     let lastGeneratedSolUrl = '';
     let lastGeneratedSolMessage = '';
-    let lastGeneratedSolPhone = '';
 
     /* =====================================================================
-       4. AUTO-SAVE HTML SOLUTION FILE TO STUDENT DEVICE
-       ===================================================================== */
-    function buildStandaloneSolutionHtmlFile(solObj) {
-      const title = escapeHtml(solObj.q || 'DulaChem තාක්ෂණික විසඳුම');
-      const studentLine = solObj.u
-        ? `${escapeHtml(solObj.n || solObj.u)} (${escapeHtml(solObj.u)})`
-        : escapeHtml(solObj.n || 'DulaChem Student');
-      const dateStr = new Date(solObj.ts || Date.now()).toLocaleString('si-LK');
-      const bodyContent = /<[a-z][\s\S]*>/i.test(solObj.html || '')
-        ? solObj.html
-        : `<p>${escapeHtml(solObj.html || '').replace(/\n/g, '<br>')}</p>`;
-
-      return `<!DOCTYPE html>
-<html lang="si">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>විජාලී (DulaChem) — ${title}</title>
-  <style>
-    body { font-family: 'Segoe UI', 'Noto Sans Sinhala', sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; line-height: 1.7; }
-    .sheet { max-width: 900px; margin: 0 auto; background: #ffffff; border: 2px solid #059669; border-radius: 14px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
-    .hdr { border-bottom: 3px solid #10b981; padding-bottom: 16px; margin-bottom: 22px; }
-    .hdr h1 { margin: 0; color: #065f46; font-size: 24px; }
-    .hdr .sub { color: #b45309; font-weight: 700; font-size: 14px; margin-top: 4px; }
-    .meta { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 16px; margin-bottom: 22px; font-size: 14px; }
-    .content table { width: 100%; border-collapse: collapse; margin: 14px 0; }
-    .content th, .content td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
-    .content th { background: #065f46; color: #ffffff; }
-    .ftr { margin-top: 30px; padding-top: 14px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #64748b; }
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <div class="hdr">
-      <h1>🌿 විජාලී — DulaChem Engineering & Consultancy</h1>
-      <div class="sub">සජලනය වන විජලනය | WhatsApp: 070 404 0776</div>
-    </div>
-    <div class="meta">
-      <div><strong>ශිෂ්‍යයා:</strong> ${studentLine}</div>
-      <div><strong>ප්‍රශ්නය / මාතෘකාව:</strong> ${title}</div>
-      <div><strong>දිනය:</strong> ${escapeHtml(dateStr)}</div>
-    </div>
-    <div class="content">
-      ${bodyContent}
-    </div>
-    <div class="ftr">&copy; ${new Date().getFullYear()} DulaChem Engineering & Consultancy. Saved from Vijali App.</div>
-  </div>
-</body>
-</html>`;
-    }
-
-    function autoDownloadSolutionHtml(solObj) {
-      try {
-        const fullDoc = buildStandaloneSolutionHtmlFile(solObj);
-        const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safeUser = (solObj.u || 'Vijali').replace(/[^a-zA-Z0-9_-]/g, '_');
-        a.href = url;
-        a.download = `${safeUser}_Solution_${Date.now()}.html`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      } catch (e) {}
-    }
-
-    function downloadSavedQuestionById(qId) {
-      const q = appState.questions.find(item => item.id === qId);
-      if (!q || !q.answerHtml) return;
-      playUiSound('tap');
-      autoDownloadSolutionHtml({
-        u: q.studentUsername,
-        n: q.studentName,
-        q: q.question,
-        html: q.answerHtml,
-        ts: q.answeredAt || q.createdAt
-      });
-      showToast('📥 HTML විසඳුම් ෆයිල් එක Device එකට Save විය!');
-    }
-
-    /* =====================================================================
-       5. INCOMING WHATSAPP LINK PROCESSOR (#act=..., #sol=..., #reply=...)
+       4. INCOMING WHATSAPP LINK PROCESSOR (#act=..., #sol=..., #reply=...)
        ===================================================================== */
     let pendingIncomingSol = null;
     let pendingInstructorReply = null;
@@ -1825,7 +1694,6 @@
               username: data.u,
               password: data.p,
               name: data.n || data.u,
-              waPhone: data.swa || '',
               packageId: pkg.id,
               totalAttempts: pkg.attempts,
               remainingAttempts: pkg.attempts,
@@ -1839,7 +1707,6 @@
           } else if (!alreadyApplied) {
             existing.password = data.p;
             existing.name = data.n || existing.name;
-            if (data.swa) existing.waPhone = data.swa;
             existing.locked = !!data.locked;
 
             if (data.mode === 'topup') {
@@ -1873,22 +1740,12 @@
         const solData = decodePayload(hash.slice(5));
         if (solData && solData.html) {
           pendingIncomingSol = solData;
-
-          // Immediately save into localStorage if student already exists on this device
           if (solData.u) {
             saveDeviceUsername(solData.u);
             document.getElementById('login-username').value = solData.u;
-            const knownStudent = appState.students.find(s => s.username.toLowerCase() === solData.u.toLowerCase());
-            if (knownStudent) {
-              storeSolutionRecord(knownStudent.username, solData);
-            }
           }
-
-          // Automatically download standalone HTML file to student's device
-          autoDownloadSolutionHtml(solData);
-
-          bTitle.textContent = `📘 ${solData.u ? solData.u + ' සඳහා ' : ''}නව HTML විසඳුමක් ලැබී Device එකට Save විය!`;
-          bDesc.textContent = `මාතෘකාව: "${solData.q || 'තාක්ෂණික විසඳුම'}" — HTML ෆයිල් එක ඔබේ උපාංගයට ස්වයංක්‍රීයව Download වූ අතර, පහතින් Login වී App එක තුළද කියවිය හැක.`;
+          bTitle.textContent = `📘 ${solData.u ? solData.u + ' සඳහා ' : ''}නව HTML විසඳුමක් ලැබී ඇත!`;
+          bDesc.textContent = `මාතෘකාව: "${solData.q || 'තාක්ෂණික විසඳුම'}" — පහතින් ඔබේ Username සහ Password ඇතුළත් කර පිවිසි විගස මෙම විසඳුම ඔබගේ පුස්තකාලයේ සුරැකෙනු ඇත.`;
           banner.classList.remove('hidden');
           history.replaceState(null, '', getBaseAppUrl());
         }
@@ -1901,7 +1758,7 @@
           saveDeviceUsername(INSTRUCTOR_CREDS.username);
           document.getElementById('login-username').value = INSTRUCTOR_CREDS.username;
           bTitle.textContent = `📩 ${replyData.u} (${replyData.n || ''}) වෙතින් ප්‍රශ්නයක් ලැබී ඇත!`;
-          bDesc.textContent = `පැකේජය: ${replyData.pkg || 'Category'} | ඉතිරි: ප්‍රශ්න ${replyData.remA ?? '--'}, දින ${replyData.remD ?? '--'} — Admin Password ඇතුළත් කළ විගස සියලු විස්තර Auto-fill වේ.`;
+          bDesc.textContent = `ප්‍රශ්නය: "${replyData.q || ''}" — Instructor Password ඇතුළත් කර ඇතුළු වූ විගස පිළිතුර ලියන/paste කරන තිරය විවෘත වේ.`;
           banner.classList.remove('hidden');
           history.replaceState(null, '', getBaseAppUrl());
         }
@@ -1915,24 +1772,16 @@
 
       switchInstructorTab('answer');
       document.getElementById('sol-target-user').value = r.u || '';
-      autoFillStudentDetailsForSol();
-      if (r.n) document.getElementById('sol-target-name').value = r.n;
-      if (r.swa) document.getElementById('sol-target-wa').value = r.swa;
+      autoFillStudentNameForSol();
+      if (r.n) {
+        document.getElementById('sol-target-name').value = r.n;
+      }
       document.getElementById('sol-q-summary').value = r.q || '';
-
-      const pkgStatusText = `${r.pkg || 'Category'} • ඉතිරි ප්‍රශ්න: ${r.remA ?? '--'}/${r.totA ?? '--'} • ඉතිරි දින: ${r.remD ?? '--'}/${r.totD ?? '--'}`;
-      document.getElementById('sol-pkg-status').value = pkgStatusText;
 
       const ctxBox = document.getElementById('reply-context-box');
       const ctxMeta = document.getElementById('reply-context-meta');
-      const ctxBadges = document.getElementById('reply-context-badges');
       const ctxQ = document.getElementById('reply-context-question');
-
-      ctxMeta.textContent = `📩 ${r.u}${r.n ? ' — ' + r.n : ''}${r.sub ? ' (' + r.sub + ')' : ''}`;
-      ctxBadges.innerHTML =
-        `<span class="meta-badge">📦 ${escapeHtml(r.pkg || 'Package')}</span>` +
-        `<span class="meta-badge">❓ ඉතිරි ප්‍රශ්න: ${escapeHtml(String(r.remA ?? '--'))} / ${escapeHtml(String(r.totA ?? '--'))}</span>` +
-        `<span class="meta-badge">⏳ ඉතිරි දින: ${escapeHtml(String(r.remD ?? '--'))} / ${escapeHtml(String(r.totD ?? '--'))}</span>`;
+      ctxMeta.textContent = `📩 ${r.u}${r.n ? ' (' + r.n + ')' : ''}${r.sub ? ' • ' + r.sub : ''}`;
       ctxQ.textContent = r.q || '';
       ctxBox.classList.remove('hidden');
 
@@ -1944,52 +1793,47 @@
         }
       }, 150);
 
-      showToast(`✍️ ${r.u} (${r.n || ''}) විස්තර Auto-fill විය!`);
-    }
-
-    function storeSolutionRecord(studentUsername, sol) {
-      const solId = sol.id || ('SOL-' + (sol.ts || Date.now()));
-      const exists = appState.questions.some(
-        q => q.id === solId && q.studentUsername.toLowerCase() === studentUsername.toLowerCase()
-      );
-      if (exists) return false;
-
-      const pendingMatch = appState.questions.find(
-        q => q.studentUsername.toLowerCase() === studentUsername.toLowerCase() && q.status === 'pending'
-      );
-
-      if (pendingMatch && (!sol.q || pendingMatch.question.includes(sol.q.slice(0, 18)))) {
-        pendingMatch.id = solId;
-        pendingMatch.answerHtml = sol.html;
-        pendingMatch.status = 'answered';
-        pendingMatch.answeredAt = sol.ts || Date.now();
-      } else {
-        appState.questions.unshift({
-          id: solId,
-          studentUsername: studentUsername,
-          studentName: sol.n || studentUsername,
-          mainCategory: 'DulaChem තාක්ෂණික විසඳුම',
-          subCategory: 'WhatsApp Solution Link',
-          question: sol.q || 'WhatsApp හරහා යොමු කළ ප්‍රශ්නය',
-          answerHtml: sol.html,
-          status: 'answered',
-          createdAt: sol.ts || Date.now(),
-          answeredAt: Date.now()
-        });
-      }
-      saveState();
-      return true;
+      showToast(`✍️ ${r.u} සඳහා HTML පිළිතුර ලියන්න!`);
     }
 
     function attachIncomingSolutionToStudent(studentUsername) {
       if (!pendingIncomingSol) return false;
       const sol = pendingIncomingSol;
       pendingIncomingSol = null;
-      return storeSolutionRecord(studentUsername, sol);
+
+      const solId = sol.id || ('SOL-' + Date.now());
+      const exists = appState.questions.some(q => q.id === solId && q.studentUsername.toLowerCase() === studentUsername.toLowerCase());
+      if (!exists) {
+        const pendingMatch = appState.questions.find(
+          q => q.studentUsername.toLowerCase() === studentUsername.toLowerCase() && q.status === 'pending'
+        );
+
+        if (pendingMatch && (!sol.q || pendingMatch.question.includes(sol.q.slice(0, 18)))) {
+          pendingMatch.id = solId;
+          pendingMatch.answerHtml = sol.html;
+          pendingMatch.status = 'answered';
+          pendingMatch.answeredAt = sol.ts || Date.now();
+        } else {
+          appState.questions.unshift({
+            id: solId,
+            studentUsername: studentUsername,
+            studentName: sol.n || studentUsername,
+            mainCategory: 'DulaChem තාක්ෂණික විසඳුම',
+            subCategory: 'WhatsApp Solution Link',
+            question: sol.q || 'WhatsApp හරහා යොමු කළ ප්‍රශ්නය',
+            answerHtml: sol.html,
+            status: 'answered',
+            createdAt: sol.ts || Date.now(),
+            answeredAt: Date.now()
+          });
+        }
+        saveState();
+      }
+      return true;
     }
 
     /* =====================================================================
-       6. AUTHENTICATION, FIRST-LETTER USERNAME INSTANT FILL & 24H CLOCK
+       5. AUTHENTICATION, FIRST-LETTER USERNAME INSTANT FILL & 24H CLOCK
        ===================================================================== */
     function togglePasswordVisibility(inputId, btn) {
       const inp = document.getElementById(inputId);
@@ -2072,7 +1916,7 @@
       openStudentView();
       if (hadNewSol) {
         switchStudentTab('solutions');
-        showToast('✅ නව HTML විසඳුම ඔබගේ පුස්තකාලයේ සහ Device එකේ සුරැකිණි!');
+        showToast('✅ නව HTML විසඳුම ඔබගේ පුස්තකාලයේ සුරැකිණි!');
       }
     }
 
@@ -2123,7 +1967,7 @@
     }
 
     /* =====================================================================
-       7. SINHALA VOICE-TO-TEXT (si-LK)
+       6. SINHALA VOICE-TO-TEXT (si-LK)
        ===================================================================== */
     let recognition = null;
     let isRecognizing = false;
@@ -2203,7 +2047,7 @@
     }
 
     /* =====================================================================
-       8. STUDENT VIEW & WHATSAPP QUESTION SUBMISSION (WITH FULL AUTO-FILL PAYLOAD)
+       7. STUDENT VIEW & WHATSAPP QUESTION SUBMISSION (WITH DIRECT REPLY LINK)
        ===================================================================== */
     function openStudentView() {
       document.getElementById('login-view').classList.add('hidden');
@@ -2375,14 +2219,8 @@
       const replyPayload = {
         u: student.username,
         n: student.name,
-        swa: student.waPhone || '',
-        pkg: `Category ${pkg.id}`,
-        remA: student.remainingAttempts,
-        totA: student.totalAttempts,
-        remD: remDays,
-        totD: student.totalDays,
         sub: selectedSubCat.slice(0, 60),
-        q: text.slice(0, 450),
+        q: text.slice(0, 350),
         ts: Date.now()
       };
       const directReplyUrl = `${getBaseAppUrl()}#reply=${encodePayload(replyPayload)}`;
@@ -2445,7 +2283,7 @@
               <div class="solution-box">
                 <div class="solution-box-head">
                   <span>💡 DulaChem තාක්ෂණික විසඳුම</span>
-                  <button type="button" class="mini-btn green" onclick="downloadSavedQuestionById('${escapeHtml(q.id)}')">📥 HTML Save කරන්න</button>
+                  <span>↕ Scroll කර කියවන්න</span>
                 </div>
                 <div class="solution-scroll-body">
                   ${sanitizeRichHtml(q.answerHtml)}
@@ -2458,7 +2296,7 @@
     }
 
     /* =====================================================================
-       9. SAFE HTML SANITIZER
+       8. SAFE HTML SANITIZER
        ===================================================================== */
     function escapeHtml(str) {
       return String(str || '')
@@ -2514,7 +2352,7 @@
     }
 
     /* =====================================================================
-       10. INSTRUCTOR VIEW: SOLUTION LINK GENERATOR & STUDENT PACKAGE MANAGER
+       9. INSTRUCTOR VIEW: SOLUTION LINK GENERATOR & STUDENT PACKAGE MANAGER
        ===================================================================== */
     function openInstructorView() {
       document.getElementById('login-view').classList.add('hidden');
@@ -2566,16 +2404,12 @@
         .join('');
     }
 
-    function autoFillStudentDetailsForSol() {
+    function autoFillStudentNameForSol() {
       const uVal = document.getElementById('sol-target-user').value.trim().toLowerCase();
       if (!uVal) return;
       const found = appState.students.find(s => s.username.toLowerCase() === uVal);
       if (found) {
-        document.getElementById('sol-target-name').value = found.name || '';
-        document.getElementById('sol-target-wa').value = found.waPhone || '';
-        const remD = getRemainingDays(found);
-        document.getElementById('sol-pkg-status').value =
-          `Category ${found.packageId} • ඉතිරි ප්‍රශ්න: ${found.remainingAttempts}/${found.totalAttempts} • ඉතිරි දින: ${remD}/${found.totalDays}`;
+        document.getElementById('sol-target-name').value = found.name;
       }
     }
 
@@ -2604,7 +2438,6 @@
     function generateSolutionShareLink() {
       const targetUser = document.getElementById('sol-target-user').value.trim();
       const targetName = document.getElementById('sol-target-name').value.trim();
-      const targetWa = document.getElementById('sol-target-wa').value.trim().replace(/\D/g, '');
       const qSummary = document.getElementById('sol-q-summary').value.trim();
       const htmlVal = document.getElementById('in-answer-html').value.trim();
 
@@ -2623,27 +2456,21 @@
         ts: Date.now()
       };
 
-      // Also save locally on instructor device for reference
-      if (targetUser) {
-        storeSolutionRecord(targetUser, payload);
-      }
-
       const encoded = encodePayload(payload);
       const fullUrl = `${getBaseAppUrl()}#sol=${encoded}`;
       lastGeneratedSolUrl = fullUrl;
-      lastGeneratedSolPhone = targetWa;
 
       const userHeader = targetUser ? ` (${targetUser}${targetName ? ' - ' + targetName : ''})` : '';
       lastGeneratedSolMessage =
         `🌿 *විජාලී (DulaChem) — ඔබේ තාක්ෂණික විසඳුම*${userHeader}\n\n` +
         `📌 *මාතෘකාව:* ${payload.q}\n` +
-        `👇 පහත Link එක click කර විසඳුම විවෘත කරන්න (ඔබේ Device එකට HTML ෆයිල් එක ස්වයංක්‍රීයව Save වේ):\n\n` +
+        `👇 පහත Link එක click කර විසඳුම විවෘත කර ඔබේ පුස්තකාලයේ සුරකින්න:\n\n` +
         `${fullUrl}`;
 
       document.getElementById('generated-sol-url').value = fullUrl;
       const statEl = document.getElementById('sol-link-stats');
       if (fullUrl.length > 7500) {
-        statEl.innerHTML = `<span style="color:#fbbf24;">⚠️ Link දිග: ${fullUrl.length} chars — ඉතා දිග HTML වලදී WhatsApp link කැඩීමට ඉඩ ඇත; කෙටි/මධ්‍යම HTML වඩාත් සුදුසුයි.</span>`;
+        statEl.innerHTML = `<span style="color:#fbbf24;">⚠️ Link දිග: ${fullUrl.length} chars — ඉතා දිග HTML වලදී WhatsApp link කැඩීමට ඉඩ ඇත; පරීක්ෂා කර බලන්න.</span>`;
       } else {
         statEl.textContent = `✅ Link සූදානම් (Compressed size: ${fullUrl.length} chars) — WhatsApp විවෘත වේ.`;
       }
@@ -2651,12 +2478,10 @@
       document.getElementById('sol-link-result').classList.remove('hidden');
       copyTextToClipboard(lastGeneratedSolMessage);
       playUiSound('success');
-      showToast('📲 WhatsApp විවෘත වේ — විසඳුම් Link එක යවන්න!');
+      showToast('📲 WhatsApp විවෘත වේ — ශිෂ්‍යයාව තෝරා යවන්න!');
 
-      const waTargetUrl = targetWa
-        ? `https://wa.me/${targetWa}?text=${encodeURIComponent(lastGeneratedSolMessage)}`
-        : `https://wa.me/?text=${encodeURIComponent(lastGeneratedSolMessage)}`;
-      window.open(waTargetUrl, '_blank');
+      // Immediately open WhatsApp share just like student registration flow
+      window.open(`https://wa.me/?text=${encodeURIComponent(lastGeneratedSolMessage)}`, '_blank');
     }
 
     function copyGeneratedSolMessage() {
@@ -2669,9 +2494,7 @@
     function shareGeneratedSolToWhatsApp() {
       if (!lastGeneratedSolMessage) return;
       playUiSound('tap');
-      const waShareUrl = lastGeneratedSolPhone
-        ? `https://wa.me/${lastGeneratedSolPhone}?text=${encodeURIComponent(lastGeneratedSolMessage)}`
-        : `https://wa.me/?text=${encodeURIComponent(lastGeneratedSolMessage)}`;
+      const waShareUrl = `https://wa.me/?text=${encodeURIComponent(lastGeneratedSolMessage)}`;
       window.open(waShareUrl, '_blank');
     }
 
@@ -2714,7 +2537,6 @@
         u: student.username,
         p: student.password,
         n: student.name,
-        swa: student.waPhone || '',
         pkg: student.packageId,
         locked: !!student.locked,
         wa: appState.instructorWa || DEFAULT_INSTRUCTOR_WA,
@@ -2726,7 +2548,6 @@
     function handleAddStudent(e) {
       e.preventDefault();
       const name = document.getElementById('new-st-name').value.trim();
-      const waPhone = document.getElementById('new-st-wa').value.trim().replace(/\D/g, '');
       const pkgId = parseInt(document.getElementById('new-st-pkg').value, 10);
       const username = generateNextUsername();
       const password = document.getElementById('new-st-password').value.trim() || generateUniquePassword();
@@ -2737,7 +2558,6 @@
         username,
         password,
         name,
-        waPhone,
         packageId: pkg.id,
         totalAttempts: pkg.attempts,
         remainingAttempts: pkg.attempts,
@@ -2763,17 +2583,12 @@
       copyTextToClipboard(waMsg);
 
       document.getElementById('new-st-name').value = '';
-      document.getElementById('new-st-wa').value = '';
       refreshGeneratedCredentials();
-      populateInstructorStudentDatalist();
       renderStudentDirectory();
       playUiSound('success');
       showToast(`✅ ${username} සක්‍රීය කර WhatsApp Link Copy කෙරිණි!`);
 
-      const targetWaUrl = waPhone
-        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}`
-        : `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
-      window.open(targetWaUrl, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, '_blank');
     }
 
     function toggleDirectoryPasswords() {
@@ -2803,7 +2618,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <div>
                 <strong style="font-size:0.96rem;">${escapeHtml(s.name)}</strong>
-                <span style="font-size:0.78rem; color:var(--text-sub); display:block;">${pkg.name}${s.waPhone ? ' • 📱 ' + escapeHtml(s.waPhone) : ''}</span>
+                <span style="font-size:0.78rem; color:var(--text-sub); display:block;">${pkg.name}</span>
               </div>
               <span class="status-pill ${s.locked ? 'pending' : 'answered'}" style="${s.locked ? 'background:var(--danger-bg); color:#fca5a5; border-color:var(--danger);' : ''}">
                 ${s.locked ? '🔒 LOCKED' : '🟢 ACTIVE'}
@@ -2859,6 +2674,86 @@
 
       copyTextToClipboard(msg);
       showToast(s.locked ? `🔒 ${s.username} Lock Link Copy විය!` : `🔓 ${s.username} Unlock Link Copy විය!`);
-      const waTarget = s.waPhone
-        ? `https://wa.me/${s.waPhone}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponen
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    /* ================= MOBILE CARD TOP-UP / RENEW RULE ================= */
+    function openRenewModal(username) {
+      playUiSound('tap');
+      const s = appState.students.find(item => item.username === username);
+      if (!s) return;
+      activeRenewUsername = username;
+      const pkg = PACKAGES[s.packageId] || PACKAGES[1];
+      document.getElementById('renew-student-info').innerHTML =
+        `ශිෂ්‍යයා: <strong>${escapeHtml(s.name)} (${escapeHtml(s.username)})</strong><br/>` +
+        `කලින් පැකේජය: <strong>${pkg.name}</strong>`;
+      document.getElementById('renew-pkg-select').value = String(s.packageId);
+      document.getElementById('renew-modal').classList.remove('hidden');
+    }
+
+    function confirmRenewPackage() {
+      const s = appState.students.find(item => item.username === activeRenewUsername);
+      if (!s) return;
+
+      const newPkgId = parseInt(document.getElementById('renew-pkg-select').value, 10);
+      const pkg = PACKAGES[newPkgId];
+      const now = Date.now();
+
+      s.packageId = pkg.id;
+      s.totalAttempts = pkg.attempts;
+      s.remainingAttempts = pkg.attempts;
+      s.totalDays = pkg.days;
+      s.startDate = now;
+      s.endDate = now + pkg.days * 86400000;
+      s.locked = false;
+
+      saveState();
+      const topupLink = buildStudentActivationLink(s, 'topup');
+      const msg =
+        `🔄 *විජාලී (DulaChem) — පැකේජය අලුත් කිරීම (Top-Up)*\n\n` +
+        `👤 නම: ${s.name} (${s.username})\n` +
+        `📦 නව පැකේජය: ${pkg.name}\n\n` +
+        `👇 පහත Link එක click කර නව පැකේජය ඔබේ App එකට එක් කරගන්න:\n` +
+        `${topupLink}`;
+
+      copyTextToClipboard(msg);
+      playUiSound('success');
+      closeModal('renew-modal');
+      renderStudentDirectory();
+      showToast(`✅ ${s.username} සඳහා Top-Up Link සාදා Copy කෙරිණි!`);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function closeModal(modalId) {
+      playUiSound('tap');
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    /* ================= UTILITIES & BOOT ================= */
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('error-toast', !!isError);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 4500 : 2800);
+    }
+
+    processIncomingUrlHash();
+  </script>
+</body>
+</html>
