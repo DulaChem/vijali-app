@@ -846,8 +846,8 @@
 
     /* ================= INSTRUCTOR LINK GENERATOR BOX ================= */
     .incoming-q-context {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.42);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
       border-radius: 12px;
       padding: 12px 14px;
       margin-bottom: 14px;
@@ -855,13 +855,13 @@
 
     .incoming-q-context strong {
       color: #fcd34d;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       display: block;
       margin-bottom: 4px;
     }
 
     .incoming-q-context p {
-      font-size: 0.9rem;
+      font-size: 0.94rem;
       color: #f8fafc;
       white-space: pre-wrap;
     }
@@ -1191,10 +1191,9 @@
 
       <!-- Instructor Tab 1: Create HTML Solution Link for WhatsApp -->
       <div id="in-panel-answer">
-        <div class="composer-card">
+        <div class="composer-card" id="instructor-answer-card">
           <div class="section-title">✍️ ශිෂ්‍යයාට යවන HTML විසඳුම් Link එක සකසන්න</div>
 
-          <!-- Shows full student question when opened via #reply=... link -->
           <div id="reply-context-box" class="incoming-q-context hidden">
             <strong id="reply-context-meta">📩 WhatsApp වෙතින් ලැබුණු ප්‍රශ්නය:</strong>
             <p id="reply-context-question"></p>
@@ -1213,26 +1212,26 @@
           </div>
 
           <div class="form-group">
-            <label>ප්‍රශ්නයේ කෙටි සටහන / මාතෘකාව (ශිෂ්‍යයාට හඳුනාගැනීමට):</label>
+            <label>ප්‍රශ්නයේ කෙටි සටහන / මාතෘකාව:</label>
             <input type="text" id="sol-q-summary" placeholder="උදා: මානෙල් මල් විජලනය කරන්නේ කොහොමද ?" />
           </div>
 
-          <div class="form-group">
+          <div class="form-group" id="answer-editor-group">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <label style="margin:0;">HTML විසඳුම මෙහි Paste කරන්න:</label>
+              <label for="in-answer-html" style="margin:0; color:#6ee7b7; font-weight:700;">✍️ HTML විසඳුම මෙහි ලියන්න / Paste කරන්න:</label>
               <div style="display:flex; gap:6px;">
                 <button type="button" class="mini-btn green" onclick="pasteSolutionHtml()">📋 Paste</button>
                 <button type="button" class="mini-btn" onclick="document.getElementById('in-answer-html').value=''; updateInstructorPreview();">Clear</button>
               </div>
             </div>
-            <textarea id="in-answer-html" rows="6" placeholder="<h3>විජලන ක්‍රියාවලිය</h3><p>...</p>" oninput="updateInstructorPreview()"></textarea>
+            <textarea id="in-answer-html" rows="7" placeholder="<h3>විජලන ක්‍රියාවලිය</h3><p>පියවර 1: ...</p>" oninput="updateInstructorPreview()"></textarea>
           </div>
 
           <div class="form-group">
             <label>ශිෂ්‍යයාට පෙනෙන ආකාරය (Live Safe Preview):</label>
             <div class="solution-box">
               <div class="solution-scroll-body" id="in-answer-preview" style="max-height:210px;">
-                <span style="color:var(--text-muted);">HTML පිළිතුර paste කළ විට මෙහි පෙනෙනු ඇත...</span>
+                <span style="color:var(--text-muted);">HTML පිළිතුර ලියූ/paste කළ විට මෙහි පෙනෙනු ඇත...</span>
               </div>
             </div>
           </div>
@@ -1241,7 +1240,6 @@
             🔗 ශිෂ්‍යයාට යවන විසඳුම් Link එක සාදන්න
           </button>
 
-          <!-- Generated Link Result Box -->
           <div id="sol-link-result" class="generated-link-box hidden">
             <label>✅ ශිෂ්‍යයාගේ WhatsApp chat එකට යවන්න සූදානම් Link එක:</label>
             <input type="text" id="generated-sol-url" class="link-preview-field" readonly onclick="this.select()" />
@@ -1259,7 +1257,7 @@
         <div class="composer-card" style="margin-bottom:16px;">
           <div class="section-title">📱 ඔබේ WhatsApp අංකය (ශිෂ්‍යයන්ගේ ප්‍රශ්න ලැබෙන අංකය)</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="tel" id="instructor-wa-input" placeholder="947XXXXXXXX (රටේ කේතය 94 සමඟ)" style="flex:1; min-width:200px;" />
+            <input type="tel" id="instructor-wa-input" placeholder="94704040776 (රටේ කේතය 94 සමඟ)" style="flex:1; min-width:200px;" />
             <button type="button" class="btn-secondary" onclick="saveInstructorWaNumber()">💾 Save අංකය</button>
           </div>
           <div style="font-size:0.75rem; color:var(--text-sub); margin-top:6px;">
@@ -1622,7 +1620,6 @@
       dl.innerHTML = list.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
     }
 
-    /* ================= URL ENCODE / DECODE HELPERS ================= */
     function encodePayload(obj) {
       const json = JSON.stringify(obj);
       if (window.LZString && typeof LZString.compressToEncodedURIComponent === 'function') {
@@ -1679,7 +1676,6 @@
       const bTitle = document.getElementById('incoming-banner-title');
       const bDesc = document.getElementById('incoming-banner-desc');
 
-      // Case A: Student Activation / Top-Up Link (#act=...)
       if (hash.startsWith('#act=')) {
         const data = decodePayload(hash.slice(5));
         if (data && data.u && data.p && data.pkg) {
@@ -1740,7 +1736,6 @@
         }
       }
 
-      // Case B: HTML Solution Link from Instructor (#sol=...)
       if (hash.startsWith('#sol=')) {
         const solData = decodePayload(hash.slice(5));
         if (solData && solData.html) {
@@ -1756,14 +1751,14 @@
         }
       }
 
-      // Case C: Direct Instructor Reply Link from Student's WhatsApp Question (#reply=...)
       if (hash.startsWith('#reply=')) {
         const replyData = decodePayload(hash.slice(7));
         if (replyData && replyData.u) {
           pendingInstructorReply = replyData;
+          saveDeviceUsername(INSTRUCTOR_CREDS.username);
           document.getElementById('login-username').value = INSTRUCTOR_CREDS.username;
           bTitle.textContent = `📩 ${replyData.u} (${replyData.n || ''}) වෙතින් ප්‍රශ්නයක් ලැබී ඇත!`;
-          bDesc.textContent = `ප්‍රශ්නය: "${replyData.q || ''}" — Instructor Password ඇතුළත් කර ඇතුළු වූ විගස පිළිතුර සැකසීමේ තිරය විවෘත වේ.`;
+          bDesc.textContent = `ප්‍රශ්නය: "${replyData.q || ''}" — Instructor Password ඇතුළත් කර ඇතුළු වූ විගස පිළිතුර ලියන/paste කරන තිරය විවෘත වේ.`;
           banner.classList.remove('hidden');
           history.replaceState(null, '', getBaseAppUrl());
         }
@@ -1786,7 +1781,16 @@
       ctxMeta.textContent = `📩 ${r.u}${r.n ? ' (' + r.n + ')' : ''}${r.sub ? ' • ' + r.sub : ''}`;
       ctxQ.textContent = r.q || '';
       ctxBox.classList.remove('hidden');
-      showToast(`✍️ ${r.u} සඳහා පිළිතුරු සැකසීමට සූදානම්!`);
+
+      const ansArea = document.getElementById('in-answer-html');
+      setTimeout(() => {
+        if (ansArea) {
+          ansArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          ansArea.focus();
+        }
+      }, 150);
+
+      showToast(`✍️ ${r.u} සඳහා HTML පිළිතුර ලියන්න!`);
     }
 
     function attachIncomingSolutionToStudent(studentUsername) {
@@ -2209,12 +2213,12 @@
       appState.questions.unshift(newQ);
       saveState();
 
-      // Build Direct Instructor Reply Link (#reply=...) so instructor can tap straight from WhatsApp
+      // Keep reply payload compact so WhatsApp link never breaks even on longer Sinhala questions
       const replyPayload = {
         u: student.username,
         n: student.name,
-        sub: selectedSubCat,
-        q: text,
+        sub: selectedSubCat.slice(0, 60),
+        q: text.slice(0, 350),
         ts: Date.now()
       };
       const directReplyUrl = `${getBaseAppUrl()}#reply=${encodePayload(replyPayload)}`;
@@ -2231,7 +2235,7 @@
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `❓ *ප්‍රශ්නය:*\n${text}\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
-        `🔗 *Instructor පිළිතුරු සැකසීමට:*\n${directReplyUrl}`;
+        `🔗 *පිළිතුර ලියන්න (Instructor Link):*\n${directReplyUrl}`;
 
       document.getElementById('question-input').value = '';
       playUiSound('success');
@@ -2290,7 +2294,7 @@
     }
 
     /* =====================================================================
-       8. SAFE HTML SANITIZER (Renders rich web-page HTML safely)
+       8. SAFE HTML SANITIZER
        ===================================================================== */
     function escapeHtml(str) {
       return String(str || '')
@@ -2423,7 +2427,7 @@
       const raw = document.getElementById('in-answer-html').value;
       const previewEl = document.getElementById('in-answer-preview');
       if (!raw.trim()) {
-        previewEl.innerHTML = '<span style="color:var(--text-muted);">HTML පිළිතුර paste කළ විට මෙහි පෙනෙනු ඇත...</span>';
+        previewEl.innerHTML = '<span style="color:var(--text-muted);">HTML පිළිතුර ලියූ/paste කළ විට මෙහි පෙනෙනු ඇත...</span>';
         return;
       }
       previewEl.innerHTML = sanitizeRichHtml(raw);
@@ -2437,7 +2441,7 @@
 
       if (!htmlVal) {
         playUiSound('error');
-        showToast('කරුණාකර HTML විසඳුම මෙහි Paste කරන්න.', true);
+        showToast('කරුණාකර HTML විසඳුම මෙහි ලියන්න හෝ Paste කරන්න.', true);
         return;
       }
 
