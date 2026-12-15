@@ -966,6 +966,12 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    #toast.error-toast {
+      background: #7f1d1d;
+      color: #fef2f2;
+      border-color: #ef4444;
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1281,11 +1287,11 @@
 
   <div id="toast"></div>
 
-  <!-- ================= FIREBASE FIRESTORE CLOUD SYNC (SCALABLE PER-DOCUMENT ARCHITECTURE) ================= -->
+  <!-- ================= FIREBASE FIRESTORE CLOUD SYNC ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, getDoc, getDocs, collection, onSnapshot
+      getFirestore, doc, setDoc, getDoc, collection, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const USE_FIREBASE = true;
@@ -1307,9 +1313,22 @@
       const imagesCol = collection(db, "vijali_images");
 
       const imageCache = new Map();
+      // Local lock map: prevents stale server snapshots from ever reverting an answered question back to pending!
+      const localAnsweredLocks = new Map();
       let cloudStudents = null;
       let cloudQuestionsMap = new Map();
-      let migrationDone = false;
+
+      function showCloudError(context, err) {
+        console.error(context, err);
+        const code = (err && err.code) ? err.code : 'unknown-error';
+        if (typeof window.showToast === "function") {
+          if (code === 'permission-denied') {
+            window.showToast("🚨 Firebase Rules Expired! Firebase Console -> Firestore Rules -> allow read, write: if true; දාන්න.", true);
+          } else {
+            window.showToast(`⚠️ Cloud Error (${code}): දත්ත Save නොවීය!`, true);
+          }
+        }
+      }
 
       async function saveImageSeparate(imgKey, dataUrl) {
         if (!dataUrl || !dataUrl.startsWith("data:")) return;
@@ -1353,32 +1372,58 @@
       }
 
       function pushMergedStateToApp() {
-        if (!cloudStudents && cloudQuestionsMap.size === 0) return;
+        const currentLocal = window.getAppState ? window.getAppState() : { students: [], questions: [] };
+        const mergedQuestionsMap = new Map();
+
+        // Start with existing local questions so nothing vanishes
+        (currentLocal.questions || []).forEach(q => {
+          if (q && q.id) mergedQuestionsMap.set(q.id, { ...q });
+        });
+
+        // Overlay cloud questions, but NEVER let a stale 'pending' overwrite a locally answered lock
+        cloudQuestionsMap.forEach((cq, id) => {
+          const lockedAns = localAnsweredLocks.get(id);
+          if (lockedAns && cq.status !== 'answered') {
+            mergedQuestionsMap.set(id, { ...cq, ...lockedAns });
+          } else {
+            mergedQuestionsMap.set(id, { ...cq });
+            if (cq.status === 'answered' && lockedAns) {
+              localAnsweredLocks.delete(id);
+            }
+          }
+        });
+
         const merged = {
-          students: cloudStudents || (window.getAppState ? window.getAppState().students : []),
-          questions: Array.from(cloudQuestionsMap.values())
+          students: cloudStudents || currentLocal.students || [],
+          questions: Array.from(mergedQuestionsMap.values())
         };
+
         if (typeof window.applyRemoteState === "function") {
           window.applyRemoteState(merged);
         }
       }
 
-      // Save only students list (lightweight, < 50 KB)
       window.syncStudentsToCloud = async (studentsList) => {
         try {
           cloudStudents = studentsList;
           await setDoc(metaRef, { students: studentsList, updatedAt: Date.now() });
         } catch (err) {
-          console.error("Students sync error:", err);
-          if (typeof window.showToast === "function") {
-            window.showToast("⚠️ Cloud වෙත ශිෂ්‍ය දත්ත Save වීමේ දෝෂයකි!");
-          }
+          showCloudError("Students sync error:", err);
         }
       };
 
-      // Save each question as its own individual Firestore document (never hits 1 MB limit!)
       window.syncSingleQuestionToCloud = async (qObj) => {
         try {
+          if (qObj.status === 'answered') {
+            localAnsweredLocks.set(qObj.id, {
+              status: 'answered',
+              answerHtml: qObj.answerHtml || '',
+              answerImage: qObj.answerImage || null,
+              answerImageMeta: qObj.answerImageMeta || null,
+              answeredAt: qObj.answeredAt || Date.now()
+            });
+          }
+
           const cleanQ = { ...qObj };
 
           if (cleanQ.questionImage && cleanQ.questionImage.startsWith("data:")) {
@@ -1399,7 +1444,6 @@
             delete cleanQ.answerImage;
           }
 
-          // Keep hydrated copy in local map immediately so snapshot never reverts it
           const hydratedCopy = {
             ...cleanQ,
             questionImage: qObj.questionImage || (cleanQ.questionImageRef ? imageCache.get(cleanQ.questionImageRef) || null : null),
@@ -1409,14 +1453,10 @@
 
           await setDoc(doc(questionsCol, cleanQ.id), cleanQ, { merge: true });
         } catch (err) {
-          console.error("Question sync error:", err);
-          if (typeof window.showToast === "function") {
-            window.showToast("⚠️ Cloud වෙත ප්‍රශ්නය/පිළිතුර Save නොවීය! Internet පරීක්ෂා කරන්න.");
-          }
+          showCloudError("Question sync error:", err);
         }
       };
 
-      // Backward-compatible fallback if syncToCloud is called
       window.syncToCloud = async (stateObj) => {
         if (stateObj && Array.isArray(stateObj.students)) {
           await window.syncStudentsToCloud(stateObj.students);
@@ -1428,32 +1468,34 @@
         }
       };
 
-      // One-time safe migration from legacy main_state (if exists) so zero old data is lost
-      async function migrateLegacyIfNeeded() {
-        if (migrationDone) return;
-        migrationDone = true;
+      // Always merge any legacy questions from main_state that aren't in vijali_questions yet
+      async function syncLegacyMainStateOnce() {
         try {
-          const metaSnap = await getDoc(metaRef);
           const legacySnap = await getDoc(legacyStateRef);
+          if (!legacySnap.exists()) return;
+          const legacyData = legacySnap.data();
 
-          if (!metaSnap.exists() && legacySnap.exists()) {
-            const legacyData = legacySnap.data();
-            if (Array.isArray(legacyData.students)) {
-              await window.syncStudentsToCloud(legacyData.students);
-            }
-            if (Array.isArray(legacyData.questions)) {
-              for (const q of legacyData.questions) {
-                await window.syncSingleQuestionToCloud(q);
+          const metaSnap = await getDoc(metaRef);
+          if (!metaSnap.exists() && Array.isArray(legacyData.students)) {
+            await window.syncStudentsToCloud(legacyData.students);
+          }
+
+          if (Array.isArray(legacyData.questions)) {
+            for (const lq of legacyData.questions) {
+              if (!lq || !lq.id) continue;
+              const newDocSnap = await getDoc(doc(questionsCol, lq.id));
+              if (!newDocSnap.exists()) {
+                await window.syncSingleQuestionToCloud(lq);
               }
             }
           }
         } catch (err) {
-          console.error("Migration check error:", err);
+          showCloudError("Legacy sync error:", err);
         }
       }
 
       (async () => {
-        await migrateLegacyIfNeeded();
+        await syncLegacyMainStateOnce();
 
         onSnapshot(metaRef, (snap) => {
           if (snap.exists() && Array.isArray(snap.data().students)) {
@@ -1461,26 +1503,33 @@
             pushMergedStateToApp();
           }
         }, (err) => {
-          console.error("Students listener error:", err);
+          showCloudError("Students listener error:", err);
         });
 
         onSnapshot(questionsCol, async (querySnap) => {
+          // Ignore purely local latency-compensated snapshots if we already hold newer state
           let needsImageHydration = false;
           querySnap.forEach((docSnap) => {
             const qData = docSnap.data();
             if (!qData || !qData.id) return;
 
             const existing = cloudQuestionsMap.get(qData.id);
-            const mergedQ = {
+            const lockedAns = localAnsweredLocks.get(qData.id);
+
+            let finalQ = {
               ...qData,
               questionImage: qData.questionImage || (qData.questionImageRef ? imageCache.get(qData.questionImageRef) : null) || (existing ? existing.questionImage : null),
               answerImage: qData.answerImage || (qData.answerImageRef ? imageCache.get(qData.answerImageRef) : null) || (existing ? existing.answerImage : null)
             };
 
-            if ((mergedQ.questionImageRef && !mergedQ.questionImage) || (mergedQ.answerImageRef && !mergedQ.answerImage)) {
+            if (lockedAns && finalQ.status !== 'answered') {
+              finalQ = { ...finalQ, ...lockedAns };
+            }
+
+            if ((finalQ.questionImageRef && !finalQ.questionImage) || (finalQ.answerImageRef && !finalQ.answerImage)) {
               needsImageHydration = true;
             }
-            cloudQuestionsMap.set(qData.id, mergedQ);
+            cloudQuestionsMap.set(qData.id, finalQ);
           });
 
           pushMergedStateToApp();
@@ -1496,7 +1545,7 @@
             }
           }
         }, (err) => {
-          console.error("Questions listener error:", err);
+          showCloudError("Questions listener error:", err);
         });
       })();
     }
@@ -1773,7 +1822,6 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
         try {
-          // Strip heavy images only in localStorage fallback if browser quota is full
           const lightState = {
             students: appState.students,
             questions: appState.questions.map(q => ({
@@ -1924,7 +1972,6 @@
     }
     setInterval(updateClock, 1000);
 
-    // 24-hour cycle per day (applies universally to all packages & students)
     function getRemainingDays(student) {
       const MS_PER_24H = 24 * 60 * 60 * 1000;
       const totalDurationMs = (student.totalDays || 14) * MS_PER_24H;
@@ -2843,12 +2890,13 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
+      el.classList.toggle('error-toast', !!isError);
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 5500 : 2800);
     }
   </script>
 </body>
