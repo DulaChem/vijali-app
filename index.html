@@ -915,9 +915,10 @@
       backdrop-filter: blur(6px);
       z-index: 500;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      padding: 14px;
+      padding: 14px 12px 90px;
+      overflow-y: auto;
     }
 
     .modal-box {
@@ -926,25 +927,43 @@
       border-radius: 20px;
       width: 100%;
       max-width: 680px;
-      max-height: 90vh;
+      max-height: 78vh;
       overflow-y: auto;
-      padding: 20px;
+      padding: 16px 18px 22px;
       box-shadow: var(--shadow);
     }
 
     .modal-head {
+      position: sticky;
+      top: -16px;
+      z-index: 10;
+      background: var(--bg-card);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
-      padding-bottom: 10px;
+      padding: 10px 0;
       border-bottom: 1px solid var(--border);
+    }
+
+    .modal-save-top-btn {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #042f2e;
+      font-weight: 800;
+      font-size: 0.8rem;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
     }
 
     /* ================= TOAST ================= */
     #toast {
       position: fixed;
-      bottom: 22px;
+      bottom: 82px;
       left: 50%;
       transform: translateX(-50%) translateY(90px);
       background: #065f46;
@@ -1210,8 +1229,11 @@
   <div id="answer-modal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-head">
-        <strong style="color:#6ee7b7;">✍️ HTML විසඳුම සහ රූපසටහන ලබා දෙන්න</strong>
-        <button class="mini-btn red" onclick="closeModal('answer-modal')">✕ වසන්න</button>
+        <strong style="color:#6ee7b7; font-size:0.9rem;">✍️ HTML විසඳුම</strong>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="modal-save-top-btn" onclick="saveInstructorAnswer()">✅ Save & යවන්න</button>
+          <button type="button" class="mini-btn red" onclick="closeModal('answer-modal')">✕</button>
+        </div>
       </div>
 
       <div id="modal-q-details" style="margin-bottom:12px;"></div>
@@ -1253,7 +1275,7 @@
         </div>
       </div>
 
-      <button class="btn-primary" onclick="saveInstructorAnswer()">✅ විසඳුම Save කර ශිෂ්‍යයාට යවන්න</button>
+      <button type="button" class="btn-primary" onclick="saveInstructorAnswer()">✅ විසඳුම Save කර ශිෂ්‍යයාට යවන්න</button>
     </div>
   </div>
 
@@ -1313,7 +1335,6 @@
       const imagesCol = collection(db, "vijali_images");
 
       const imageCache = new Map();
-      // Local lock map: prevents stale server snapshots from ever reverting an answered question back to pending!
       const localAnsweredLocks = new Map();
       let cloudStudents = null;
       let cloudQuestionsMap = new Map();
@@ -1375,12 +1396,10 @@
         const currentLocal = window.getAppState ? window.getAppState() : { students: [], questions: [] };
         const mergedQuestionsMap = new Map();
 
-        // Start with existing local questions so nothing vanishes
         (currentLocal.questions || []).forEach(q => {
           if (q && q.id) mergedQuestionsMap.set(q.id, { ...q });
         });
 
-        // Overlay cloud questions, but NEVER let a stale 'pending' overwrite a locally answered lock
         cloudQuestionsMap.forEach((cq, id) => {
           const lockedAns = localAnsweredLocks.get(id);
           if (lockedAns && cq.status !== 'answered') {
@@ -1468,7 +1487,6 @@
         }
       };
 
-      // Always merge any legacy questions from main_state that aren't in vijali_questions yet
       async function syncLegacyMainStateOnce() {
         try {
           const legacySnap = await getDoc(legacyStateRef);
@@ -1507,7 +1525,6 @@
         });
 
         onSnapshot(questionsCol, async (querySnap) => {
-          // Ignore purely local latency-compensated snapshots if we already hold newer state
           let needsImageHydration = false;
           querySnap.forEach((docSnap) => {
             const qData = docSnap.data();
@@ -2901,3 +2918,4 @@
   </script>
 </body>
 </html>
+```[cite: 3]
