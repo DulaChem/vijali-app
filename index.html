@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- LZ-String for lossless URL compression so large HTML solutions fit cleanly in WhatsApp links -->
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
   <style>
     :root {
@@ -846,6 +845,27 @@
     }
 
     /* ================= INSTRUCTOR LINK GENERATOR BOX ================= */
+    .incoming-q-context {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .incoming-q-context strong {
+      color: #fcd34d;
+      font-size: 0.84rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .incoming-q-context p {
+      font-size: 0.9rem;
+      color: #f8fafc;
+      white-space: pre-wrap;
+    }
+
     .generated-link-box {
       margin-top: 14px;
       background: rgba(15, 23, 42, 0.92);
@@ -1059,7 +1079,7 @@
     <!-- ================= INCOMING WHATSAPP LINK NOTICE ================= -->
     <div id="incoming-link-banner" class="incoming-banner hidden">
       <strong id="incoming-banner-title">📩 ඔබට නව පණිවිඩයක් ලැබී ඇත!</strong>
-      <p id="incoming-banner-desc">පහතින් ඔබේ Username සහ Password ඇතුළත් කර පිවිසෙන්න — ඔබේ දත්ත/විසඳුම ස්වයංක්‍රීයව සුරැකෙනු ඇත.</p>
+      <p id="incoming-banner-desc">පහතින් ඔබේ Username සහ Password ඇතුළත් කර පිවිසෙන්න.</p>
     </div>
 
     <!-- ================= 3. LOGIN SCREEN ================= -->
@@ -1174,6 +1194,12 @@
         <div class="composer-card">
           <div class="section-title">✍️ ශිෂ්‍යයාට යවන HTML විසඳුම් Link එක සකසන්න</div>
 
+          <!-- Shows full student question when opened via #reply=... link -->
+          <div id="reply-context-box" class="incoming-q-context hidden">
+            <strong id="reply-context-meta">📩 WhatsApp වෙතින් ලැබුණු ප්‍රශ්නය:</strong>
+            <p id="reply-context-question"></p>
+          </div>
+
           <div class="grid-2">
             <div class="form-group">
               <label>ශිෂ්‍යයාගේ Username (උදා: VJL-001)</label>
@@ -1188,7 +1214,7 @@
 
           <div class="form-group">
             <label>ප්‍රශ්නයේ කෙටි සටහන / මාතෘකාව (ශිෂ්‍යයාට හඳුනාගැනීමට):</label>
-            <input type="text" id="sol-q-summary" placeholder="උදා: කුරුඳු කොළ විජලන උෂ්ණත්වය සහ කාලය" />
+            <input type="text" id="sol-q-summary" placeholder="උදා: මානෙල් මල් විජලනය කරන්නේ කොහොමද ?" />
           </div>
 
           <div class="form-group">
@@ -1230,7 +1256,6 @@
 
       <!-- Instructor Tab 2: Student Management & Activation/Top-Up Links -->
       <div id="in-panel-students" class="hidden">
-        <!-- Instructor WhatsApp Number Setting -->
         <div class="composer-card" style="margin-bottom:16px;">
           <div class="section-title">📱 ඔබේ WhatsApp අංකය (ශිෂ්‍යයන්ගේ ප්‍රශ්න ලැබෙන අංකය)</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1242,7 +1267,6 @@
           </div>
         </div>
 
-        <!-- Add New Student -->
         <div class="composer-card" style="margin-bottom:18px;">
           <div class="section-title">➕ නව ශිෂ්‍යයෙක් ඇතුළත් කර Activation Link සාදන්න</div>
           <form onsubmit="handleAddStudent(event)">
@@ -1327,9 +1351,9 @@
 
   <script>
     /* =====================================================================
-       0. CONFIGURATION (Set your default WhatsApp number here, e.g., 94771234567)
+       0. CONFIGURATION
        ===================================================================== */
-    const DEFAULT_INSTRUCTOR_WA = '94700000000';
+    const DEFAULT_INSTRUCTOR_WA = '94704040776';
 
     /* =====================================================================
        1. SOUND ENGINE (Web Audio API — Door Knock + UI Sounds)
@@ -1537,7 +1561,6 @@
             locked: false
           }
         ],
-        // Student's personal questions & solutions saved locally on their device
         questions: [],
         appliedTokens: []
       };
@@ -1643,9 +1666,10 @@
     let lastGeneratedSolMessage = '';
 
     /* =====================================================================
-       4. INCOMING WHATSAPP LINK PROCESSOR (#act=... or #sol=...)
+       4. INCOMING WHATSAPP LINK PROCESSOR (#act=..., #sol=..., #reply=...)
        ===================================================================== */
     let pendingIncomingSol = null;
+    let pendingInstructorReply = null;
 
     function processIncomingUrlHash() {
       const hash = window.location.hash || '';
@@ -1685,7 +1709,6 @@
             appState.students.push(existing);
             appState.appliedTokens.push(tokenId);
           } else if (!alreadyApplied) {
-            // Apply Top-Up / Status Update rules on student's device
             existing.password = data.p;
             existing.name = data.n || existing.name;
             existing.locked = !!data.locked;
@@ -1713,7 +1736,6 @@
           bDesc.textContent = `ප්‍රශ්න ${existing.remainingAttempts}ක් සහ දින ${existing.totalDays}ක් (පැය 24 චක්‍රය) ඔබගේ උපාංගයේ සුරැකිණි. පහතින් Password ඇතුළත් කර ඇතුළු වන්න.`;
           banner.classList.remove('hidden');
 
-          // Clean hash so refreshing doesn't re-trigger
           history.replaceState(null, '', getBaseAppUrl());
         }
       }
@@ -1733,6 +1755,38 @@
           history.replaceState(null, '', getBaseAppUrl());
         }
       }
+
+      // Case C: Direct Instructor Reply Link from Student's WhatsApp Question (#reply=...)
+      if (hash.startsWith('#reply=')) {
+        const replyData = decodePayload(hash.slice(7));
+        if (replyData && replyData.u) {
+          pendingInstructorReply = replyData;
+          document.getElementById('login-username').value = INSTRUCTOR_CREDS.username;
+          bTitle.textContent = `📩 ${replyData.u} (${replyData.n || ''}) වෙතින් ප්‍රශ්නයක් ලැබී ඇත!`;
+          bDesc.textContent = `ප්‍රශ්නය: "${replyData.q || ''}" — Instructor Password ඇතුළත් කර ඇතුළු වූ විගස පිළිතුර සැකසීමේ තිරය විවෘත වේ.`;
+          banner.classList.remove('hidden');
+          history.replaceState(null, '', getBaseAppUrl());
+        }
+      }
+    }
+
+    function applyPendingReplyToInstructor() {
+      if (!pendingInstructorReply) return;
+      const r = pendingInstructorReply;
+      pendingInstructorReply = null;
+
+      switchInstructorTab('answer');
+      document.getElementById('sol-target-user').value = r.u || '';
+      document.getElementById('sol-target-name').value = r.n || '';
+      document.getElementById('sol-q-summary').value = r.q || '';
+
+      const ctxBox = document.getElementById('reply-context-box');
+      const ctxMeta = document.getElementById('reply-context-meta');
+      const ctxQ = document.getElementById('reply-context-question');
+      ctxMeta.textContent = `📩 ${r.u}${r.n ? ' (' + r.n + ')' : ''}${r.sub ? ' • ' + r.sub : ''}`;
+      ctxQ.textContent = r.q || '';
+      ctxBox.classList.remove('hidden');
+      showToast(`✍️ ${r.u} සඳහා පිළිතුරු සැකසීමට සූදානම්!`);
     }
 
     function attachIncomingSolutionToStudent(studentUsername) {
@@ -1740,11 +1794,9 @@
       const sol = pendingIncomingSol;
       pendingIncomingSol = null;
 
-      // Avoid duplicate save if same solution ID already stored
       const solId = sol.id || ('SOL-' + Date.now());
       const exists = appState.questions.some(q => q.id === solId && q.studentUsername.toLowerCase() === studentUsername.toLowerCase());
       if (!exists) {
-        // Check if student has an unanswered local question matching summary, otherwise add directly
         const pendingMatch = appState.questions.find(
           q => q.studentUsername.toLowerCase() === studentUsername.toLowerCase() && q.status === 'pending'
         );
@@ -1826,6 +1878,7 @@
         currentUser = { role: 'instructor', username: 'Instructor' };
         document.getElementById('incoming-link-banner').classList.add('hidden');
         openInstructorView();
+        applyPendingReplyToInstructor();
         return;
       }
 
@@ -1886,7 +1939,6 @@
     }
     setInterval(updateClock, 1000);
 
-    // Universal 24-hour cycle per day
     function getRemainingDays(student) {
       const MS_PER_24H = 24 * 60 * 60 * 1000;
       const totalDurationMs = (student.totalDays || 14) * MS_PER_24H;
@@ -1988,7 +2040,7 @@
     }
 
     /* =====================================================================
-       7. STUDENT VIEW & WHATSAPP QUESTION SUBMISSION
+       7. STUDENT VIEW & WHATSAPP QUESTION SUBMISSION (WITH DIRECT REPLY LINK)
        ===================================================================== */
     function openStudentView() {
       document.getElementById('login-view').classList.add('hidden');
@@ -2136,7 +2188,6 @@
         return;
       }
 
-      // Deduct 1 attempt locally & save question record in student's device
       student.remainingAttempts -= 1;
       const remDays = getRemainingDays(student);
       const pkg = PACKAGES[student.packageId] || PACKAGES[1];
@@ -2158,7 +2209,16 @@
       appState.questions.unshift(newQ);
       saveState();
 
-      // Format clean WhatsApp message identifying the student, package, and question
+      // Build Direct Instructor Reply Link (#reply=...) so instructor can tap straight from WhatsApp
+      const replyPayload = {
+        u: student.username,
+        n: student.name,
+        sub: selectedSubCat,
+        q: text,
+        ts: Date.now()
+      };
+      const directReplyUrl = `${getBaseAppUrl()}#reply=${encodePayload(replyPayload)}`;
+
       const waMessage =
         `🌿 *විජාලී (DulaChem) — නව ප්‍රශ්නයක්*\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
@@ -2169,7 +2229,9 @@
         `📂 *විෂය:* ${selectedMainCat.title}\n` +
         `📌 *අනු කොටස:* ${selectedSubCat}\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
-        `❓ *ප්‍රශ්නය:*\n${text}`;
+        `❓ *ප්‍රශ්නය:*\n${text}\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `🔗 *Instructor පිළිතුරු සැකසීමට:*\n${directReplyUrl}`;
 
       document.getElementById('question-input').value = '';
       playUiSound('success');
@@ -2318,7 +2380,7 @@
       const digits = raw.replace(/\D/g, '');
       if (digits.length < 9) {
         playUiSound('error');
-        showToast('කරුණාකර නිවැරදි WhatsApp අංකයක් ඇතුළත් කරන්න (උදා: 94771234567).', true);
+        showToast('කරුණාකර නිවැරදි WhatsApp අංකයක් ඇතුළත් කරන්න (උදා: 94704040776).', true);
         return;
       }
       appState.instructorWa = digits;
@@ -2682,7 +2744,6 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 4500 : 2800);
     }
 
-    // Check incoming #act= or #sol= WhatsApp link immediately on page load
     processIncomingUrlHash();
   </script>
 </body>
